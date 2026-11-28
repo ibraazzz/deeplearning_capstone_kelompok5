@@ -1,0 +1,14 @@
+{
+  "val_f1_macro": 0.9314285714285713,
+  "test_f1_macro": 1.0,
+  "val_accuracy": 0.9375,
+  "test_accuracy": 1.0,
+  "val_precision": 0.95,
+  "val_recall": 0.9333333333333332,
+  "precision": 1.0,
+  "recall": 1.0,
+  "seed": 1,
+  "best_epoch": 17,
+  "device": "cpu",
+  "duration_seconds": 1.46
+}
