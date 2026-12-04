@@ -52,6 +52,10 @@ class ModelRNN(nn.Module):
         )
 
     def forward(self, x):
+        # Jika input berupa fitur tabular 2D (Batch, Features), ubah ke 3D (Batch, 1, Features)
+        if len(x.shape) == 2:
+            x = x.unsqueeze(1)
+            
         out, _ = self.rnn(x)
         feat = out[:, -1, :]
         feat = self.layer_norm(feat)
@@ -103,11 +107,10 @@ def main():
     np.random.seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    # 1. Muat DataLoader (format_cnn=False → (B, 70, 132))
-    dl_train, dl_val, dl_test, info = get_dataloaders(batch_size=args.batch, format_cnn=False)
+    # 1. Muat DataLoader dengan mode="fitur" (menggunakan X_fitur, bukan X_pose)
+    dl_train, dl_val, dl_test, info = get_dataloaders(batch_size=args.batch, mode="fitur", format_cnn=False)
 
     # 2. Tangani Class Imbalance (WeightedRandomSampler)
-    # Hitung bobot per kelas dari data latih
     y_train = np.concatenate([yb.numpy() for _, yb in dl_train])
     class_counts = np.bincount(y_train, minlength=N_KELAS)
     class_weights = 1.0 / (class_counts + 1e-7)
@@ -115,8 +118,11 @@ def main():
     sampler = WeightedRandomSampler(sample_weights, num_samples=len(sample_weights), replacement=True)
     dl_train_balanced = DataLoader(dl_train.dataset, batch_size=args.batch, sampler=sampler)
 
-    # 3. Inisialisasi Model, Loss, Optimizer
-    model = ModelRNN(rnn_type=args.model).to(device)
+    # 3. Inisialisasi Model
+    # Karena menggunakan fitur, input_size harus disesuaikan dengan jumlah fitur
+    n_features = dl_train.dataset.tensors[0].shape[1]
+    model = ModelRNN(input_size=n_features, rnn_type=args.model).to(device)
+    
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode='max', factor=0.5, patience=5)
@@ -128,7 +134,7 @@ def main():
     no_improve = 0
     best_model_path = RESULTS_DIR / f"best_{args.model}.pt"
 
-    print(f"[{args.model.upper()}] Mulai training...")
+    print(f"[{args.model.upper()}] Mulai training dengan {n_features} fitur statistik...")
     t0 = time.time()
     for epoch in range(args.epochs):
         train_loss = train_epoch(model, dl_train_balanced, optimizer, criterion, device)
@@ -142,7 +148,6 @@ def main():
 
         scheduler.step(val_f1)
 
-        # Early Stopping
         if val_f1 > best_f1:
             best_f1 = val_f1
             no_improve = 0
@@ -157,7 +162,7 @@ def main():
     durasi = time.time() - t0
     print(f"Training selesai dalam {durasi:.1f} detik.")
 
-    # 5. Evaluasi Final (Test) dengan Model Terbaik
+    # 5. Evaluasi Final (Test)
     model.load_state_dict(torch.load(best_model_path))
     test_acc, test_f1, y_true, y_pred = evaluate(model, dl_test, device, return_preds=True)
     print(f"\n[TEST] Akurasi: {test_acc:.4f} | F1-Macro: {test_f1:.4f}")
