@@ -1,0 +1,12 @@
+[
+  {
+    "varian": "Pose Mentah",
+    "val_acc": 0.8125,
+    "val_f1": 0.8148
+  },
+  {
+    "varian": "Fitur Statistik",
+    "val_acc": 0.625,
+    "val_f1": 0.6133
+  }
+]
