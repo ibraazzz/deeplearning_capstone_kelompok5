@@ -1,16 +1,4 @@
 {
-  "mode": "simulasi_sintetis",
-  "model": "lstm",
-  "seed": 1,
-  "input_shape": [
-    10,
-    70,
-    132
-  ],
-  "output_shape": [
-    10,
-    5
-  ],
-  "loss": 1.6124283075332642,
-  "status": "BERHASIL"
+  "status": "BERHASIL",
+  "loss": 1.6643602848052979
 }
