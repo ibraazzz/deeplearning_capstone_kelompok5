@@ -1,0 +1,9 @@
+{
+  "model": "Transformer",
+  "validation_accuracy": 0.875,
+  "checkpoint_size_kb": 567.02,
+  "latency_cpu_model_only_ms": 0.8906,
+  "onnx_exported": true,
+  "onnx_size_kb": 611.83,
+  "catatan": "Latency belum termasuk ekstraksi MediaPipe."
+}
