@@ -1,0 +1,55 @@
+{
+  "seed": 1,
+  "split": {
+    "latih": [
+      "P04",
+      "P05",
+      "P06",
+      "P07"
+    ],
+    "val": [
+      "P02",
+      "P03"
+    ]
+  },
+  "ablation_1": [
+    {
+      "varian": "A0: tanpa geser (kondisi k)",
+      "n_latih": 40,
+      "n_val": 20,
+      "val_f1_macro": 0.2857,
+      "val_acc": 0.35,
+      "epoch_jalan": 17,
+      "parameter": 109765
+    },
+    {
+      "varian": "A1: geser k+2 (Sprint 1)",
+      "n_latih": 32,
+      "n_val": 16,
+      "val_f1_macro": 0.8692,
+      "val_acc": 0.875,
+      "epoch_jalan": 29,
+      "parameter": 109765
+    }
+  ],
+  "ablation_2": [
+    {
+      "varian": "P0: keypoint mentah (132 dim)",
+      "n_latih": 32,
+      "n_val": 16,
+      "val_f1_macro": 0.8692,
+      "val_acc": 0.875,
+      "epoch_jalan": 29,
+      "parameter": 109765
+    },
+    {
+      "varian": "P1: token sudut pose (12 dim)",
+      "n_latih": 32,
+      "n_val": 16,
+      "val_f1_macro": 0.8692,
+      "val_acc": 0.875,
+      "epoch_jalan": 26,
+      "parameter": 71365
+    }
+  ]
+}
