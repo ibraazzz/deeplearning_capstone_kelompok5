@@ -199,3 +199,60 @@ py -3.10 src/06_compare_models.py
 ```
 
 *(Jika skrip dijalankan dari awal dari gambar kamera mentah `dataset_gambar/`, jalankan terlebih dahulu `py -3.10 src/01_extract_pose.py` lalu `py -3.10 src/02_prepare_dataset.py` sebelum langkah 1 di atas.)*
+
+---
+
+## 11. Purwarupa Model dan Contoh Inferensi (Sprint 2)
+
+### Model Terpilih
+
+Model Transformer dipilih sebagai jalur purwarupa berdasarkan hasil evaluasi pada data validasi. Pemilihan mempertimbangkan performa klasifikasi, ukuran artefak, dan latensi inferensi.
+
+| Komponen | Hasil |
+|---|---:|
+| Akurasi validasi | 87,50% |
+| Macro F1 validasi | 86,92% |
+| Format model | ONNX |
+| Ukuran ONNX | 611,83 KB |
+| Latensi CPU (model saja) | 0,8906 ms/inferensi |
+
+Latensi tersebut hanya mengukur proses inferensi model Transformer dan belum mencakup ekstraksi pose menggunakan MediaPipe.
+
+### Artefak Purwarupa
+
+Artefak disimpan pada folder `artifacts/transformer/`.
+
+| File | Keterangan |
+|---|---|
+| `transformer.onnx` | Model hasil ekspor ONNX |
+| `normalisasi.npz` | Parameter normalisasi data |
+| `contoh_validasi.csv` | Contoh hasil prediksi data validasi |
+| `hasil_purwarupa.json` | Ringkasan metrik dan pengukuran purwarupa |
+
+### Contoh Prediksi Data Validasi
+
+Berikut lima contoh prediksi dari validation set.
+
+| No. | Label Aktual | Prediksi | Hasil |
+|---:|---|---|---|
+| 1 | bersandar | bersandar | Benar |
+| 2 | membungkuk | membungkuk | Benar |
+| 3 | tegak | bersandar | Salah |
+| 4 | condong ke kiri | condong ke kiri | Benar |
+| 5 | bersandar | bersandar | Benar |
+
+### Catatan Batasan Purwarupa
+
+- Model saat ini menerima sekuens 70 frame dengan 132 fitur pose per frame.
+- Input 4 frame atau sekitar 1 detik belum didukung oleh model saat ini.
+- Pengukuran latensi belum mencakup proses ekstraksi pose MediaPipe.
+- Hasil prediksi merupakan klasifikasi postur, bukan diagnosis medis.
+- Skor RULA belum diimplementasikan pada purwarupa ini.
+
+### Cara Menjalankan Pembuatan Artefak
+
+```bash
+python src/05_purwarupa.py
+```
+
+Artefak akan dibuat pada `artifacts/transformer/`.

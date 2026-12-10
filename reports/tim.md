@@ -194,3 +194,36 @@ Sprint 2 telah menghasilkan eksperimen beberapa pendekatan klasifikasi postur du
 Transformer memperoleh hasil tertinggi pada salah satu konfigurasi evaluasi yang tersedia. Sementara itu, ablation representasi menunjukkan bahwa token sudut pose dapat menghasilkan performa validasi yang sama dengan keypoint mentah menggunakan jumlah parameter lebih sedikit.
 
 Meskipun demikian, perbandingan final antar-model masih memerlukan penyelarasan protokol dan identitas data, serta pelengkapan hasil evaluasi yang belum tersedia. Oleh karena itu, kesimpulan Sprint 2 difokuskan pada temuan eksperimen yang telah tercatat dan tidak menggeneralisasi hasil di luar konfigurasi pengujiannya.
+
+---
+
+## Purwarupa Model – B-min
+
+### Model Terpilih
+Model Transformer dipilih sebagai model purwarupa berdasarkan evaluasi pada validation set dengan mempertimbangkan performa, ukuran artefak, dan latensi inferensi.
+
+| Komponen | Hasil |
+|---|---:|
+| Akurasi validasi | 87,50% |
+| Macro F1 validasi | 86,92% |
+| Format artefak | ONNX |
+| Ukuran ONNX | 611,83 KB |
+| Latensi CPU model saja | 0,8906 ms/inferensi |
+
+### Artefak
+Artefak purwarupa tersedia di `artifacts/transformer/`, meliputi:
+- `transformer.onnx`
+- `normalisasi.npz`
+- `contoh_validasi.csv`
+- `hasil_purwarupa.json`
+
+### Contoh Inferensi
+Lima contoh prediksi diambil dari validation set. Empat prediksi benar dan satu prediksi salah.
+
+### Batasan
+- Input model saat ini berupa 70 frame dengan 132 fitur pose per frame, belum mendukung input 4 frame atau sekitar 1 detik.
+- Latensi yang dicatat hanya mencakup inferensi Transformer, belum termasuk ekstraksi pose MediaPipe.
+- Purwarupa belum menghasilkan skor RULA.
+
+### Alasan Pemilihan
+Transformer dipilih karena menghasilkan akurasi validasi 87,50% dan macro F1 86,92%, dengan ukuran ONNX 611,83 KB serta latensi inferensi model saja 0,8906 ms pada CPU.
