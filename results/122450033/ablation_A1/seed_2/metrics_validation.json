@@ -1,0 +1,70 @@
+{
+  "experiment": "A1",
+  "seed": 2,
+  "validation_only": true,
+  "test_evaluated": false,
+  "best_epoch": 12,
+  "val_accuracy": 0.9375,
+  "val_macro_f1": 0.9314285714285713,
+  "duration_seconds": 1.125601400010055,
+  "device": "cpu",
+  "train_class_counts": [
+    7,
+    7,
+    6,
+    6,
+    6
+  ],
+  "classification_report": {
+    "tegak": {
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1-score": 0.8571428571428571,
+      "support": 3.0
+    },
+    "membungkuk": {
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.8,
+      "support": 3.0
+    },
+    "bersandar": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 4.0
+    },
+    "condong ke kiri": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 3.0
+    },
+    "condong ke kanan": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 3.0
+    },
+    "accuracy": 0.9375,
+    "macro avg": {
+      "precision": 0.95,
+      "recall": 0.9333333333333332,
+      "f1-score": 0.9314285714285713,
+      "support": 16.0
+    },
+    "weighted avg": {
+      "precision": 0.953125,
+      "recall": 0.9375,
+      "f1-score": 0.9357142857142857,
+      "support": 16.0
+    }
+  },
+  "window_audit_summary": {
+    "samples": 64,
+    "mean_raw_frames": 33.859375,
+    "min_raw_frames": 6,
+    "samples_with_zero_frames": 0,
+    "mean_detection_rate_before_fill": 0.9683035714285715
+  }
+}
