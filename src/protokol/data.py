@@ -1,7 +1,6 @@
-"""Pemuat data kasus tim — Penilaian postur duduk."""
+﻿"""Pemuat data kasus tim — Penilaian postur duduk."""
 from __future__ import annotations
 
-import csv
 import numpy as np
 from src.common import manifest
 
@@ -16,25 +15,23 @@ UJI_PARTISIPAN = ("P07", "P08")
 VAL_ULANGAN = 2
 
 _POSE = manifest.AKAR / "data" / "processed" / "dataset_kondisi.npz"
-_LABEL = manifest.AKAR / "data" / "processed" / "label_bersih.csv"
+_SPLIT = manifest.AKAR / "data" / "processed" / "split_indices.npz"
 
 def _muat_semua():
-    # Membaca dataset_kondisi.npz
-    arsip = np.load(_POSE, allow_pickle=True)
-    
-    X = np.asarray(arsip['X_pose'], dtype=np.float32)
-    yp = np.asarray(arsip['y_postur'], dtype=np.int64)
-    
-    # Karena tidak ada info partisipan/ulangan, kita buat dummy
-    # Ambil 80% untuk latih, 20% untuk validasi
-    n = len(X)
-    split = int(n * 0.8)
-    
-    Xtr, ytr = X[:split], yp[:split]
-    Xva, yva = X[split:], yp[split:]
-    Xte, yte = X[split:], yp[split:]  # Sementara test = val (karena belum ada split final)
-    
-    return Xtr, ytr, Xva, yva, Xte, yte
+    with np.load(_POSE, allow_pickle=True) as arsip:
+        X = np.asarray(arsip["X_pose"], dtype=np.float32)
+        y = np.asarray(arsip["y_postur"], dtype=np.int64)
+
+    with np.load(_SPLIT, allow_pickle=True) as split:
+        idx_train = split["idx_train"].astype(int)
+        idx_val = split["idx_val"].astype(int)
+        idx_test = split["idx_test"].astype(int)
+
+    return (
+        X[idx_train], y[idx_train],
+        X[idx_val], y[idx_val],
+        X[idx_test], y[idx_test],
+    )
 
 def muat():
     return _muat_semua()

@@ -1,4 +1,4 @@
-"""Model RNN LSTM/GRU untuk klasifikasi postur duduk (Final Terintegrasi)."""
+﻿"""Model RNN LSTM/GRU untuk klasifikasi postur duduk (Final Terintegrasi)."""
 from __future__ import annotations
 
 import argparse
@@ -162,7 +162,7 @@ def main():
     # Pindahkan metrics.json ke subfolder agar tidak menimpa
     source_metrics = AKAR / "results" / NIM / "metrics.json"
     if source_metrics.exists():
-        shutil.move(str(source_metrics), str(out / "metrics.json"))
+        shutil.copy2(str(source_metrics), str(out / "metrics.json"))
 
     with open(out / "training_history.json", "w", encoding="utf-8") as f:
         json.dump(history, f, indent=2)
