@@ -1,19 +1,40 @@
-﻿# dataset kasus tim tidak di-commit; hanya manifesnya
+﻿
+# Dataset mentah dan hasil pemrosesan
 data/*
 !data/MANIFEST.json
+
+# Cache dan artefak data
+*.npz
+*.npy
+*.pkl
+
+# Model dan checkpoint
 *.pt
 *.pth
 *.ckpt
-__pycache__/
+*.onnx
+
+# Hasil eksperimen
+results/
+
+# File sementara dan backup
+*.backup
+*.bak
+*.tmp
+*.log
+
+# Notebook eksplorasi
 .ipynb_checkpoints/
+notebooks/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
 .venv/
-# prediksi boleh di-commit (kecil); checkpoint model tidak
+venv/
 
-!data/processed/
-!data/processed/**
-dataset_gambar/
-data_label/
-*.tar
-*.tar.gz
-*.task
-
+# Sistem operasi dan editor
+.DS_Store
+Thumbs.db
+.vscode/
