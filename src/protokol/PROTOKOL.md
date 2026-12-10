@@ -1,30 +1,80 @@
-# Protokol evaluasi tim — Penilaian postur duduk
+# Protokol Resmi Pemrosesan Data & Evaluasi Tim 05 — Penilaian Postur Duduk
 
-Diisi Penjaga Data & Evaluasi pada Sprint 0, digabung ke `main` lewat *pull request* yang
-disetujui pembimbing, lalu **dibekukan**. Perubahan setelah itu hanya lewat *pull request*
-baru yang disetujui pembimbing.
+> **Status:** Diperbarui pada **Sprint 2 (Tiket #27 — Koreksi Protokol Sprint 1)** untuk menyelaraskan dokumentasi dan modul pemuat `src/protokol/` dengan data rekaman aktual di `data/processed/` serta `data/MANIFEST.json`.
 
-| Butir | Isi |
+## 1. Ringkasan Spesifikasi Protokol
+
+| Butir | Spesifikasi Resmi |
 |---|---|
-| Kasus (dari kartu Kasus tim) | Penilaian postur duduk: klasifikasi 5 postur + regresi skor RULA dari urutan pose 10 fps, 8 detik; pembanding non-DL; batasan ukuran/latensi untuk pemasangan kembali di laptop meja |
-| Sumber dataset | Rekaman tim sendiri di meja uji (kamera tiap 0,1 s), sesi operator Jum 6 Nov 15.00–16.00; arsip & kartu kasus: https://github.com/sains-data/capstone-dl-2026-starter |
-| Jenis tugas (`TUGAS`) | klasifikasi (utama) + regresi (sekunder, skor RULA). Kontrak penilai starter memakai `TUGAS = "klasifikasi"`; RULA dinilai lewat `muat_rula()` + `evaluate --out results/<nim>/metrics_rula.json` |
-| Target / label | `y_postur` bulat 0–4: tegak, membungkuk, bersandar, condong-kiri, condong-kanan. `y_rula` float = rerata skor RULA dua penilai (penilai 1: A, penilai 2: D); skor keduanya disimpan di `label.csv` untuk cek kesepakatan antar-penilai |
-| Ukuran data latih / validasi / uji | 30 / 30 / 20 kondisi (total 80 = 8 partisipan × 5 postur × 2 ulangan). Tiap kondisi = 1 sampel urutan 70 frame (8 s @ 10 fps, 10 frame pertama dibuang). X = `[N, 70, J, 3]` float32 |
-| Cara split | Berbasis grup, tanpa pengacakan (pengganti `split.indeks`, setara GroupKFold kartu kasus): **uji** = hold-out partisipan P07–P08; **validasi** = blok ulangan 2 dari P01–P06; **latih** = ulangan 1 dari P01–P06. Alasan: mencegah bocoran identitas orang/blok. Seed 2026 tetap masuk `data_hash` lewat penilai. Format data & kode: `src/protokol/data.py` |
-| Metrik utama untuk komparasi | macro-F1 (klasifikasi postur) dan MAE (skor RULA); dilengkapi acc dan RMSE/R². Rerata ± simpangan baku 3 seed. Ditambah ukuran ONNX (KB) dan latensi (ms) di laptop meja |
-| Praproses yang sama untuk semua model | 10 frame pertama tiap kondisi dibuang di loader (1 detik pertama). Normalisasi: parameter (mean/std) di-*fit* **dari data latih saja**, diterapkan ke validasi/uji. Tidak ada augmentasi yang memakai info validasi/uji. Data tim lain hanya boleh jadi uji tambahan (tidak masuk metrik utama); data bersama = rekaman program harian |
-| Anggaran komputasi per run | ≤ 20 menit pelatihan CPU laptop; catat `--durasi` dan `--perangkat`. Batasan pemasangan: model diekspor ONNX, diukur ukurannya (KB) dan latensi inferensinya (ms) di laptop meja oleh anggota B |
-| Evaluasi data uji | sekali, oleh Penjaga Data (A), pada sprint terakhir (`--final`). Termasuk prediksi RULA (`metrics_rula.json`) |
-| `data_hash` saat dibekukan | diisi setelah data rekaman final masuk `data/` dan baseline jalan: ambil dari `results/baseline/metrics.json` |
+| **Kasus** | Penilaian postur duduk dari urutan pose tubuh (5 kelas postur utama + kepala regresi RULA sekunder) |
+| **Input Kamera** | Resolusi `640×480` piksel, interval pengambilan `0.1 detik` (`10 fps`), durasi `8 detik` per kondisi (`~80 frame`) |
+| **Ekstraksi Pose** | **MediaPipe Pose** `33` landmark × `4` nilai (`x, y, z, visibility`) = `132` kanal per frame (`pose.npz`: `[8943, 33, 4]` float32) |
+| **Penyelarasan Jendela (`k+2`)** | Label kondisi `k` dipasangkan dengan rentang rekaman kondisi `k+2` (`GESER_KONDISI = 2`) pada partisipan dan blok yang sama. Dua kondisi terakhir per partisipan dibuang karena tidak memiliki pasangan `k+2` → **64 kondisi valid** dari 80 kondisi awal (`8 partisipan × 8 kondisi`) |
+| **Pembuangan 1 Detik Awal** | `10 frame` pertama (`1 detik` fase transisi antar-postur) wajib dibuang dari setiap jendela kondisi, lalu di-resample/forward-fill tepat menjadi **70 frame valid** per kondisi (`X_pose` shape: `[64, 70, 132]` float32) |
+| **Jenis Tugas (`TUGAS`)** | `"klasifikasi"` (5 kelas postur: `0: tegak`, `1: membungkuk`, `2: bersandar`, `3: condong ke kiri`, `4: condong ke kanan`). Tugas sekunder: regresi skor RULA via `muat_rula()` (aktif apabila `y_rula` tersedia pada `dataset_kondisi.npz`) |
+| **Pembagian Split (Anti-Kebocoran)** | **Subject-independent split** berbasis partisipan, deterministik tanpa pengacakan jendela (`SEED_SPLIT = 2026`):<br>• **Train:** `P04, P05, P06, P07` (**32 kondisi**)<br>• **Validasi:** `P02, P03` (**16 kondisi**)<br>• **Uji (Test):** `P01, P08` (**16 kondisi**) |
+| **Aturan Normalisasi** | Parameter normalisasi (`mean`, `std`, atau transformasi statistik lain) **wajib di-fit pada data Train saja**, lalu diterapkan ke Validasi dan Uji. Dilarang memakai statistik Validasi/Uji maupun mengacak jendela antar-partisipan |
+| **Metrik Utama** | `macro-F1` (klasifikasi 5 postur) dan `MAE` (skor RULA apabila tersedia), dilengkapi `accuracy`. Evaluasi multi-seed menggunakan `seed = 1, 2, 3` (`mean ± std`) |
+| **Verifikasi `data_hash`** | Dihitung deterministik oleh `src.common.manifest.data_hash(f"split:{SEED_SPLIT}".encode())` atas berkas yang tercantum di `data/MANIFEST.json` |
 
-## Catatan Sprint 0
+---
 
-1. Format berkas data didefinisikan di docstring `src/protokol/data.py` — operator rekaman
-   wajib menghasilkan `data/pose.npz` + `data/label.csv` persis seperti itu.
-2. `data/` tidak di-commit; yang di-commit hanya `MANIFEST.json`, protokol, dan kode.
-3. Baseline starter jalan setelah data ada: `python -m src.common.baseline --seed 2026`.
-4. Pembanding non-DL (statistik sudut sendi + kecepatan titik pose → Random Forest, anggota D)
-   dijalankan sebagai model biasa di `models/<nim>/` — bukan bagian protokol.
+## 2. Alur Pemotongan Jendela (`k+2` & Pembuangan 1 Detik Pertama)
 
-Disetujui pembimbing pada: … (tautan *pull request*)
+1. **Ekstraksi Pose (`src/01_extract_pose.py`):**
+   - Setiap frame `640×480` pada `10 fps` diekstrak menjadi `33` landmark `(x, y, z, visibility)`.
+   - Jika MediaPipe gagal mendeteksi pose, koordinat diisi `0.0` dan ditandai `deteksi_ok = False` (tidak menghasilkan `NaN`/`Inf`).
+2. **Penyelarasan Isyarat `k+2` & Pembuangan Fase Transisi (`src/02_prepare_dataset.py` & `src/protokol/data.py`):**
+   - Partisipan berpindah ke postur target `k` setelah isyarat kondisi tampil, sehingga postur stabil kondisi `k` berada pada rentang waktu `[t_mulai_host, t_selesai_host]` milik kondisi `k+2` dalam blok dan partisipan yang sama.
+   - Dari jendela kondisi `k+2` (`~80 frame` @ `10 fps`), **`BUANG_FRAME = 10` frame pertama (1 detik awal)** dibuang untuk menghilangkan gerakan transisi.
+   - Frame gagal (`deteksi_ok=False`) diisi forward-fill, lalu panjang urutan disamakan menjadi tepat **`FRAME_VALID = 70` frame** (`[64, 70, 132]`).
+3. **Fitur Tabular Non-DL (`X_fitur`):**
+   - Selain tensor urutan pose `[64, 70, 132]`, tersedia `X_fitur` (`[64, 255]`) berupa statistik sudut 6 sendi utama (`24`), kecepatan 33 landmark (`99`), dan statistik posisi `x, y` (`132`) untuk jalur baseline non-DL (Random Forest / SVM / LDA).
+
+---
+
+## 3. Aturan Anti-Kebocoran & Integritas Split
+
+- Satu partisipan memiliki seluruh kondisinya berada tepat di satu partisi (**Train**, **Val**, atau **Test**).
+- Tidak ada pemisahan antar-frame dalam satu kondisi ataupun pembagian ulangan satu partisipan antara Train dan Val/Test, sehingga model benar-benar diuji pada **partisipan baru yang belum pernah dilihat saat pelatihan**.
+- Pemilihan konfigurasi dan ablasi dilakukan menggunakan skor **Validasi** (`P02, P03`), sedangkan partisi **Test** (`P01, P08`) digunakan untuk evaluasi akhir sesuai prosedur evaluasi tim.
+
+---
+
+## 4. Kontrak Impor Seragam (`src.protokol.data`)
+
+Seluruh jalur model (**CNN**, **AE**, **Transformer**, **TL**, **RNN**, dan **baseline/RF**) wajib memuat data melalui `src.protokol.data`:
+
+```python
+from src.protokol import data
+
+# 1. Kontrak starter untuk evaluator & baseline (raw float32 [N, 70, 132])
+X_tr, y_tr, X_va, y_va, X_te, y_te = data.muat()
+
+# 2. Kontrak DataLoader & NumPy terstandar (normalisasi fit di Train saja)
+#    - CNN / AE : format_cnn=True  -> (B, 132, 70)
+#    - RNN / Transformer / TL : format_cnn=False -> (B, 70, 132)
+#    - Non-DL (RF / MLP)      : mode="fitur"       -> (N, 255)
+dl_tr, dl_va, dl_te, info = data.get_dataloaders(batch_size=16, format_cnn=True)
+X_tr, y_tr, X_va, y_va, X_te, y_te = data.get_numpy_splits(mode="pose", format_cnn=False)
+
+# 3. Verifikasi protokol & hash manifest
+data_hash = data.get_data_hash()
+```
+
+---
+
+## 5. Verifikasi `data_hash` dan `data/MANIFEST.json`
+
+`data/MANIFEST.json` mendaftarkan berkas primer hasil pemrosesan yang dilacak repositori:
+- `data/processed/dataset_kondisi.npz`
+- `data/processed/label_bersih.csv`
+- `data/processed/pose.npz`
+
+Untuk memverifikasi integritas split, bentuk tensor, ketiadaan `NaN`/`Inf`, ketidakbocoran partisipan, dan kecocokan `data_hash`:
+
+```bash
+py -3.10 -m src.protokol.data
+```
+
+Catatan RULA: `src/protokol/data.py` menyediakan `ada_rula()` dan `muat_rula()` untuk regresi skor RULA sekunder. Apabila berkas `rula.csv` belum tersedia saat ekstraksi `02_prepare_dataset.py`, `ada_rula()` bernilai `False` dan metrik MAE RULA dicatat sebagai `null` (tidak tersedia) hingga data penilai RULA ditambahkan.

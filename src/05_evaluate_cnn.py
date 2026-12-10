@@ -123,15 +123,29 @@ def evaluasi_lengkap(bobot_path: Path | None = None) -> None:
     # Muat model
     checkpoint = torch.load(bobot_path, map_location="cpu")
     ada_rula = checkpoint.get("ada_rula", False)
+    model_kwargs = checkpoint.get("model_kwargs")
+    if model_kwargs is None:
+        hp = checkpoint.get("hyperparams", {})
+        model_kwargs = {
+            "n_kelas": N_KELAS,
+            "in_channels": 132,
+            "ada_rula": ada_rula,
+            "dropout": hp.get("dropout", 0.3),
+        }
 
-    model = CNN1D(n_kelas=N_KELAS, in_channels=132, ada_rula=ada_rula)
+    model = CNN1D(**model_kwargs)
     model.load_state_dict(checkpoint["state_dict"])
     model.eval()
     print(f"[05_evaluate_cnn] Model dimuat dari: {bobot_path}")
     print(f"  ada_rula={ada_rula} | Parameter={sum(p.numel() for p in model.parameters()):,}")
 
-    # Muat data
-    X_tr, y_tr, X_va, y_va, X_te, y_te = get_numpy_splits(mode="pose", format_cnn=True)
+    # Muat data melalui protokol resmi
+    from src.protokol import data as protokol_data
+    mode = checkpoint.get("mode", "pose")
+    skema_norm = checkpoint.get("skema_norm", "per_kanal")
+    X_tr, y_tr, X_va, y_va, X_te, y_te = protokol_data.get_numpy_splits(
+        mode=mode, format_cnn=True, skema_norm=skema_norm
+    )
 
     @torch.no_grad()
     def prediksi(X):

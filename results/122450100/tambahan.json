@@ -1,0 +1,380 @@
+{
+  "jalur": "cnn",
+  "nim": "122450100",
+  "varian": "ablasi1d_res_se_relpose",
+  "seed": 3,
+  "data_hash": "6a054983ab2322fbc9e6305fa9e863d8",
+  "hiper": {
+    "nama": "ablasi1d_res_se_relpose",
+    "grup": "Ablasi 1: Arsitektur & Kernel",
+    "deskripsi": "ResSE-1DCNN + representasi pose relatif (hip-centered, torso-scaled, vel, vis)",
+    "mode": "pose_relatif",
+    "skema_norm": "per_kanal",
+    "channels": [
+      64,
+      128,
+      128
+    ],
+    "kernels": [
+      5,
+      5,
+      3
+    ],
+    "use_se": true,
+    "use_res": true,
+    "head_hidden": 64,
+    "epochs": 50,
+    "batch_size": 16,
+    "lr": 0.001,
+    "weight_decay": 0.0,
+    "dropout": 0.2,
+    "label_smoothing": 0.0,
+    "use_class_weights": false,
+    "use_aug": false,
+    "use_scheduler": true,
+    "patience": 50,
+    "lambda_rula": 0.1
+  },
+  "parameter": 215573,
+  "ada_rula": false,
+  "epoch_terbaik": 20,
+  "val_f1_makro": 0.809524,
+  "val_f1_rinci": {
+    "tegak": 0.6667,
+    "membungkuk": 0.8571,
+    "bersandar": 0.8571,
+    "condong ke kiri": 0.6667,
+    "condong ke kanan": 1.0
+  },
+  "test_f1_makro": 0.824762,
+  "test_f1_rinci": {
+    "tegak": 0.8,
+    "membungkuk": 0.8,
+    "bersandar": 1.0,
+    "condong ke kiri": 0.6667,
+    "condong ke kanan": 0.8571
+  },
+  "multi_seed_ringkasan": {
+    "val_macro_f1_mean": 0.831746,
+    "val_macro_f1_std": 0.03009,
+    "val_macro_f1_str": "0.8317 ± 0.0301",
+    "val_acc_mean": 0.833333,
+    "val_acc_std": 0.029463,
+    "val_acc_str": "0.8333 ± 0.0295",
+    "test_macro_f1_mean": 0.828539,
+    "test_macro_f1_std": 0.087692,
+    "test_macro_f1_str": "0.8285 ± 0.0877",
+    "test_acc_mean": 0.8125,
+    "test_acc_std": 0.102062,
+    "test_acc_str": "0.8125 ± 0.1021",
+    "val_mae_rula_mean": null,
+    "val_mae_rula_std": null,
+    "val_mae_rula_str": null,
+    "test_mae_rula_mean": null,
+    "test_mae_rula_std": null,
+    "test_mae_rula_str": null
+  },
+  "riwayat": [
+    {
+      "epoch": 1,
+      "loss": 4.8937,
+      "val_f1": 0.1758,
+      "val_acc": 0.3125
+    },
+    {
+      "epoch": 2,
+      "loss": 3.0534,
+      "val_f1": 0.2812,
+      "val_acc": 0.375
+    },
+    {
+      "epoch": 3,
+      "loss": 2.3663,
+      "val_f1": 0.2733,
+      "val_acc": 0.375
+    },
+    {
+      "epoch": 4,
+      "loss": 1.9071,
+      "val_f1": 0.45,
+      "val_acc": 0.5
+    },
+    {
+      "epoch": 5,
+      "loss": 1.9882,
+      "val_f1": 0.4929,
+      "val_acc": 0.5625
+    },
+    {
+      "epoch": 6,
+      "loss": 1.4209,
+      "val_f1": 0.4929,
+      "val_acc": 0.5625
+    },
+    {
+      "epoch": 7,
+      "loss": 1.179,
+      "val_f1": 0.5024,
+      "val_acc": 0.5625
+    },
+    {
+      "epoch": 8,
+      "loss": 1.0342,
+      "val_f1": 0.5514,
+      "val_acc": 0.625
+    },
+    {
+      "epoch": 9,
+      "loss": 1.286,
+      "val_f1": 0.5514,
+      "val_acc": 0.625
+    },
+    {
+      "epoch": 10,
+      "loss": 0.5796,
+      "val_f1": 0.5514,
+      "val_acc": 0.625
+    },
+    {
+      "epoch": 11,
+      "loss": 0.6721,
+      "val_f1": 0.5514,
+      "val_acc": 0.625
+    },
+    {
+      "epoch": 12,
+      "loss": 0.773,
+      "val_f1": 0.5514,
+      "val_acc": 0.625
+    },
+    {
+      "epoch": 13,
+      "loss": 0.5389,
+      "val_f1": 0.6262,
+      "val_acc": 0.6875
+    },
+    {
+      "epoch": 14,
+      "loss": 0.6639,
+      "val_f1": 0.6548,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 15,
+      "loss": 0.634,
+      "val_f1": 0.6548,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 16,
+      "loss": 0.632,
+      "val_f1": 0.6548,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 17,
+      "loss": 0.5413,
+      "val_f1": 0.7762,
+      "val_acc": 0.8125
+    },
+    {
+      "epoch": 18,
+      "loss": 0.5157,
+      "val_f1": 0.7762,
+      "val_acc": 0.8125
+    },
+    {
+      "epoch": 19,
+      "loss": 0.4233,
+      "val_f1": 0.7276,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 20,
+      "loss": 0.4761,
+      "val_f1": 0.8095,
+      "val_acc": 0.8125
+    },
+    {
+      "epoch": 21,
+      "loss": 0.4774,
+      "val_f1": 0.7429,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 22,
+      "loss": 0.3446,
+      "val_f1": 0.7481,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 23,
+      "loss": 0.4608,
+      "val_f1": 0.7481,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 24,
+      "loss": 0.4266,
+      "val_f1": 0.7278,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 25,
+      "loss": 0.5598,
+      "val_f1": 0.7278,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 26,
+      "loss": 0.4212,
+      "val_f1": 0.6467,
+      "val_acc": 0.6875
+    },
+    {
+      "epoch": 27,
+      "loss": 0.2868,
+      "val_f1": 0.6467,
+      "val_acc": 0.6875
+    },
+    {
+      "epoch": 28,
+      "loss": 0.3422,
+      "val_f1": 0.6467,
+      "val_acc": 0.6875
+    },
+    {
+      "epoch": 29,
+      "loss": 0.3733,
+      "val_f1": 0.65,
+      "val_acc": 0.6875
+    },
+    {
+      "epoch": 30,
+      "loss": 0.3928,
+      "val_f1": 0.65,
+      "val_acc": 0.6875
+    },
+    {
+      "epoch": 31,
+      "loss": 0.2303,
+      "val_f1": 0.65,
+      "val_acc": 0.6875
+    },
+    {
+      "epoch": 32,
+      "loss": 0.4269,
+      "val_f1": 0.65,
+      "val_acc": 0.6875
+    },
+    {
+      "epoch": 33,
+      "loss": 0.27,
+      "val_f1": 0.65,
+      "val_acc": 0.6875
+    },
+    {
+      "epoch": 34,
+      "loss": 0.2734,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 35,
+      "loss": 0.2795,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 36,
+      "loss": 0.4296,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 37,
+      "loss": 0.3321,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 38,
+      "loss": 0.152,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 39,
+      "loss": 0.1917,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 40,
+      "loss": 0.2472,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 41,
+      "loss": 0.312,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 42,
+      "loss": 0.1873,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 43,
+      "loss": 0.3592,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 44,
+      "loss": 0.2319,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 45,
+      "loss": 0.189,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 46,
+      "loss": 0.1914,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 47,
+      "loss": 0.2234,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 48,
+      "loss": 0.2444,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 49,
+      "loss": 0.194,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    },
+    {
+      "epoch": 50,
+      "loss": 0.2816,
+      "val_f1": 0.7233,
+      "val_acc": 0.75
+    }
+  ],
+  "arsitektur": "CNN1D(\n  (backbone): Sequential(\n    (0): Block1DCNN(\n      (conv): Conv1d(231, 64, kernel_size=(5,), stride=(1,), padding=(2,))\n      (bn): BatchNorm1d(64, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True)\n      (se): SEBlock1D(\n        (fc): Sequential(\n          (0): Linear(in_features=64, out_features=16, bias=True)\n          (1): ReLU()\n          (2): Linear(in_features=16, out_features=64, bias=True)\n          (3): Sigmoid()\n        )\n      )\n      (skip): Conv1d(231, 64, kernel_size=(1,), stride=(1,))\n      (pool): MaxPool1d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)\n      (drop): Dropout(p=0.2, inplace=False)\n    )\n    (1): Block1DCNN(\n      (conv): Conv1d(64, 128, kernel_size=(5,), stride=(1,), padding=(2,))\n      (bn): BatchNorm1d(128, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True)\n      (se): SEBlock1D(\n        (fc): Sequential(\n          (0): Linear(in_features=128, out_features=32, bias=True)\n          (1): ReLU()\n          (2): Linear(in_features=32, out_features=128, bias=True)\n          (3): Sigmoid()\n        )\n      )\n      (skip): Conv1d(64, 128, kernel_size=(1,), stride=(1,))\n      (pool): MaxPool1d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)\n      (drop): Dropout(p=0.2, inplace=False)\n    )\n    (2): Block1DCNN(\n      (conv): Conv1d(128, 128, kernel_size=(3,), stride=(1,), padding=(1,))\n      (bn): BatchNorm1d(128, eps=1e-05, momentum=0.1, affine=True, track_running_stats=True)\n      (se): SEBlock1D(\n        (fc): Sequential(\n          (0): Linear(in_features=128, out_features=32, bias=True)\n          (1): ReLU()\n          (2): Linear(in_features=32, out_features=128, bias=True)\n          (3): Sigmoid()\n        )\n      )\n      (skip): Identity()\n      (pool): Identity()\n      (drop): Dropout(p=0.2, inplace=False)\n    )\n    (3): AdaptiveAvgPool1d(output_size=1)\n  )\n  (kepala_klasifikasi): Sequential(\n    (0): Dropout(p=0.2, inplace=False)\n    (1): Linear(in_features=128, out_features=64, bias=True)\n    (2): ReLU()\n    (3): Dropout(p=0.2, inplace=False)\n    (4): Linear(in_features=64, out_features=5, bias=True)\n  )\n)"
+}
