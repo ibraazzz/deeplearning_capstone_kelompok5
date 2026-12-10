@@ -1,7 +1,0 @@
-jalur,nama_model,val_f1_macro,val_acc,test_f1_macro,test_acc,n_params,waktu_latih_s,status
-cnn,1D-CNN,0.567619,0.625,0.246667,0.375,480389.0,0.4,selesai
-random_forest,Random Forest,0.5635,0.5833333333333334,,,,,selesai
-lstm,RNN (LSTM),0.5476190476190476,0.5625,0.5497435897435898,0.5625,,0.407470703125,selesai
-gru,RNN (GRU),0.3555555555555555,0.4375,0.2993939393939394,0.4375,,0.21862101554870605,selesai
-transformer,Transformer,,,,,,,belum ada
-ae,Autoencoder,,,,,,,belum ada

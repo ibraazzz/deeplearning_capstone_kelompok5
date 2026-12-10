@@ -1,8 +1,0 @@
-{
-  "metrik": {
-    "val_acc": 0.4791666666666667,
-    "val_macro_f1": 0.4381333333333333
-  },
-  "seed": "1,2,3",
-  "data_hash": "sesuai_manifest_tim"
-}
