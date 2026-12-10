@@ -1,521 +1,201 @@
-# Tim 05 – Penilaian Postur Duduk dari Citra Kamera
+# Tim 05 — Sistem Klasifikasi Postur Duduk Berbasis Pose Primer
 
 > **Capstone Deep Learning** · Pembimbing: Ahmad Luky Ramdani  
-> Sprint 1 | Semester Ganjil 2026/2027
+> **Sprint 2** | Semester Ganjil 2026/2027 · Penjaga Data & Jalur 1D-CNN: **NIM `122450100`**
 
 ---
 
-## Daftar Isi
+## 1. Identitas & Ruang Lingkup Proyek
 
-1. [Ringkasan Proyek](#1-ringkasan-proyek)
-2. [Spesifikasi Eksperimen](#2-spesifikasi-eksperimen)
-3. [Struktur Folder](#3-struktur-folder)
-4. [Pipeline End-to-End](#4-pipeline-end-to-end)
-5. [Cara Menjalankan (Step-by-Step)](#5-cara-menjalankan-step-by-step)
-6. [Panduan Kolaborasi Git untuk Anggota Tim](#6-panduan-kolaborasi-git-untuk-anggota-tim)
-7. [Format Output Wajib untuk Semua Jalur](#7-format-output-wajib-untuk-semua-jalur)
-8. [Arsitektur 1D-CNN (Jalur CNN)](#8-arsitektur-1d-cnn-jalur-cnn)
-9. [Interpretasi Metrik](#9-interpretasi-metrik)
-10. [Catatan Teknis Penting](#10-catatan-teknis-penting)
+| Komponen | Keterangan |
+|---|---|
+| **Kasus** | Penilaian postur duduk otomatis berbasis urutan *pose keypoints* dari kamera meja |
+| **Tugas Utama (`TUGAS`)** | Klasifikasi **5 kelas postur duduk**: `tegak`, `membungkuk`, `bersandar`, `condong ke kiri`, `condong ke kanan` |
+| **Tugas Sekunder** | Regresi skor ergonomi **RULA** via `muat_rula()` (aktif apabila berkas `rula.csv` / target `y_rula` tersedia) |
+| **Peran Anggota (`122450100`)** | Penjaga Data & Protokol (**Tiket #27**) serta pengembang jalur model **1D-CNN / ResSE-1DCNN** (**Tiket #22**) |
+| **Metrik Utama** | `F1-Score Macro` (klasifikasi 5 kelas) dan `MAE` (skor RULA bila tersedia), dievaluasi pada 3 seed (`1, 2, 3`) |
+| **Integritas Data (`data_hash`)** | `6a054983ab2322fbc9e6305fa9e863d8` (sesuai `data/MANIFEST.json` & `SEED_SPLIT = 2026`) |
 
 ---
 
-## 1. Ringkasan Proyek
+## 2. Struktur Direktori & File
 
-**Masalah:** Orang yang bekerja di depan komputer sering duduk dengan postur buruk tanpa disadari, yang bisa menyebabkan masalah muskuloskeletal. Proyek ini membangun sistem pendeteksi postur duduk otomatis dari kamera webcam menggunakan deep learning.
-
-**Pendekatan:**
-- Ekstraksi 33 titik keypoint pose tubuh per frame menggunakan **MediaPipe Pose**
-- Klasifikasi **5 kelas postur duduk** menggunakan model deep learning berbasis sekuens
-- Perbandingan 4 arsitektur deep learning + 1 baseline non-DL
-
-**5 Kelas Postur:**
-| Label | Deskripsi |
-|-------|-----------|
-| `tegak` | Duduk tegak dengan punggung lurus |
-| `membungkuk` | Tubuh condong ke depan/membungkuk |
-| `bersandar` | Bersandar ke belakang |
-| `condong ke kiri` | Tubuh condong ke sisi kiri |
-| `condong ke kanan` | Tubuh condong ke sisi kanan |
-
-**Metrik Utama:** F1-Score Macro (merata semua kelas, robust terhadap imbalance)
-
----
-
-## 2. Spesifikasi Eksperimen
-
-### Dataset
-
-| Item | Nilai |
-|------|-------|
-| Jumlah partisipan | 8 (P01–P08) |
-| Kondisi per partisipan | 10 |
-| Total kondisi | **80 kondisi** |
-| Durasi tiap kondisi | 8 detik |
-| Frame per kondisi (teoritis) | ~80 frame @ ~10 FPS |
-| Frame dibuang (1 detik pertama) | 10 frame (fase transisi) |
-| **Frame valid per kondisi** | **70 frame** |
-| Resolusi kamera | 640×480 piksel |
-| Interval capture | ~100ms (10 FPS) |
-
-### Alasan Pembuangan 1 Detik Pertama
-
-Setiap kondisi diawali dengan **fase transisi** di mana partisipan masih berpindah dari postur sebelumnya ke postur target. Frame-frame ini tidak merepresentasikan postur yang ingin diklasifikasi, sehingga **10 frame pertama (1 detik) WAJIB dibuang** dari setiap kondisi. Ini meningkatkan kualitas data latih secara signifikan.
-
-### Desain Eksperimen
-
-```
-Blok 1: P01 (10 kondisi × 8 detik) → 80 frame → buang 10 → 70 frame valid/kondisi
-Blok 2: P02 (10 kondisi)
-...
-Blok 8: P08 (10 kondisi)
----
-Total frame diproses: ~8943 frame kamera
-Total data setelah segmentasi: 80 kondisi × 70 frame = 5600 frame valid
-```
-
-### Split Data (Subject-Independent)
-
-> ⚠️ **WAJIB diikuti semua anggota tim.** Partisipan TIDAK boleh terbagi antara train dan test.
-
-| Split | Partisipan | Jumlah Kondisi (pasca k+2) |
-|-------|-----------|----------------------------|
-| **Train** | P04, P05, P06, P07 | 32 kondisi |
-| **Val** | P02, P03 | 16 kondisi |
-| **Test** | P01, P08 | 16 kondisi |
-
-**Mengapa subject-independent?** Model harus mampu mengenali postur **orang yang belum pernah dilihat** selama pelatihan. Jika frame dari satu partisipan masuk ke train dan test sekaligus, skor akan sangat tinggi secara artifisial karena model "menghafal" penampilan orang tersebut.
-
----
-
-## 3. Struktur Folder
-
-```
-t05-postur-duduk-s1/
+```text
+deeplearning_capstone_kelompok5/
+├── README.md                              # Dokumentasi utama proyek & panduan reproduksi
+├── AI_LOG.md                              # Catatan penggunaan AI (NIM 122450100, tiket #27 & #22)
+├── requirements.txt                       # Dependensi Python (diuji pada Python 3.10.9)
+├── run_all.py                             # Skrip reproduksi satu perintah (baseline + models/<nim>/run.py)
 │
-├── README.md                        ← Dokumentasi utama (file ini)
-├── requirements.txt                 ← Dependensi Python
-├── .gitignore                       ← Mengecualikan data mentah, model .pt, gambar
+├── data/
+│   ├── MANIFEST.json                      # Manifes berkas data primer terproses untuk hitung data_hash
+│   └── processed/
+│       ├── pose.npz                       # Ekstraksi 33 landmark MediaPipe Pose [8943, 33, 4] float32
+│       ├── dataset_kondisi.npz            # Dataset tersegmentasi k+2 [64, 70, 132] + X_fitur [64, 255]
+│       ├── label_bersih.csv               # Metadata 64 kondisi valid pasca penyelarasan k+2
+│       └── split_indices.npz              # Indeks split deterministik Train/Val/Test
 │
-├── dataset_gambar/                  ← [TIDAK masuk Git] Data mentah kamera
-│   ├── kamera/                      ← 8943 frame JPEG (f000001.jpg – f008943.jpg)
-│   ├── kamera_index.csv             ← {berkas, t_host} timestamp tiap frame
-│   ├── jam.csv                      ← Kalibrasi jam laptop vs komputer meja
-│   └── peristiwa.csv                ← Event log sesi rekaman
+├── src/
+│   ├── __init__.py
+│   ├── common/                            # Modul starter baku (jangan diubah)
+│   │   ├── baseline.py                    # Baseline regresi logistik / ridge starter
+│   │   ├── evaluate.py                    # Penilai resmi (menulis metrics.json + data_hash)
+│   │   ├── manifest.py                    # Penghitung sha256 data_hash dari data/MANIFEST.json
+│   │   └── split.py                       # Konstanta SEED_SPLIT = 2026
+│   ├── protokol/                          # Protokol resmi tim (Tiket #27)
+│   │   ├── __init__.py                    # Lazy export modul data (bebas RuntimeWarning)
+│   │   ├── PROTOKOL.md                    # Spesifikasi resmi pemrosesan & split data tim
+│   │   ├── data.py                        # Loader & pemotong jendela standar untuk semua jalur model
+│   │   └── contoh_fashion_mnist.py        # Referensi contoh protokol starter
+│   ├── dataset_loader.py                  # Wrapper kompatibilitas yang meneruskan ke src/protokol/data.py
+│   ├── 01_extract_pose.py                 # Ekstraksi 33 landmark MediaPipe Pose dari frame kamera
+│   ├── 02_prepare_dataset.py              # Pemotongan kondisi k+2, buang 1 detik awal, fitur statistik
+│   ├── _03_cnn_model.py                   # Arsitektur CNN1D, ResSE-1DCNN, & loop pelatihan bersama
+│   ├── 03_train_cnn.py                    # Skrip pelatihan 1D-CNN Sprint 1
+│   ├── 04_baseline_rf.py                  # Baseline non-DL (Random Forest, SVM, LDA) pada X_fitur
+│   ├── 05_evaluate_cnn.py                 # Evaluasi & visualisasi confusion matrix / kurva pelatihan
+│   ├── 06_compare_models.py               # Perbandingan lintas jalur (CNN, RF, RNN, Transformer, AE)
+│   ├── 07_cnn_sprint2_ablation.py         # Eksperimen Sprint 2: ablasi >= 2 & evaluasi 3 seed (Tiket #22)
+│   ├── template_ae.py                     # Template jalur Autoencoder (memakai protokol terpadu)
+│   ├── template_rnn.py                    # Template jalur RNN/LSTM (memakai protokol terpadu)
+│   └── template_transformer.py            # Template jalur Transformer (memakai protokol terpadu)
 │
-├── data_label/                      ← [TIDAK masuk Git] Label sesi eksperimen
-│   └── sesi-20261117-143626/
-│       ├── label.csv                ← 80 kondisi: partisipan, postur, timestamp
-│       └── rula.csv                 ← [OPSIONAL] Skor RULA dari 2 penilai
-│
-├── data/processed/                  ← Hasil preprocessing (di-generate oleh skrip)
-│   ├── pose.npz                     ← Keypoints MediaPipe semua frame [N, 33, 4]
-│   ├── dataset_kondisi.npz          ← Dataset tersegmentasi [80, 70, 132]
-│   ├── label_bersih.csv             ← 80 kondisi bersih dengan info frame
-│   └── split_indices.npz            ← Indeks train/val/test (reproducible)
-│
-├── src/                             ← Semua kode sumber
-│   ├── 01_extract_pose.py           ← Ekstraksi MediaPipe Pose → pose.npz
-│   ├── 02_prepare_dataset.py        ← Segmentasi kondisi, buang 1s, rekayasa fitur
-│   ├── dataset_loader.py            ← Modul bersama: get_dataloaders(), get_numpy_splits()
-│   ├── _03_cnn_model.py             ← Definisi arsitektur CNN1D (dapat diimport)
-│   ├── 03_train_cnn.py              ← [CNN] Training 1D-CNN
-│   ├── 04_baseline_rf.py            ← [Non-DL] Random Forest baseline
-│   ├── 05_evaluate_cnn.py           ← Evaluasi lengkap + visualisasi
-│   ├── 06_compare_models.py         ← Tabel perbandingan 4 jalur + RF
-│   ├── template_rnn.py              ← [TEMPLATE] untuk anggota RNN
-│   ├── template_transformer.py      ← [TEMPLATE] untuk anggota Transformer
-│   └── template_ae.py               ← [TEMPLATE] untuk anggota Autoencoder
+├── models/
+│   ├── README.md                          # Kontrak wrapper models/<nim>/run.py
+│   └── 122450100/
+│       ├── run.py                         # Wrapper resmi 1D-CNN NIM 122450100 untuk run_all.py
+│       └── catatan.md                     # Catatan optimizer, regularisasi, ablasi, dan hasil 3 seed
 │
 ├── results/
-│   ├── cnn/                         ← Hasil jalur CNN
-│   │   ├── metrics.json
-│   │   ├── tambahan.json
-│   │   ├── training_history.json
-│   │   ├── best_cnn.pt              ← [TIDAK masuk Git] Bobot model
-│   │   ├── training_curves.png
-│   │   ├── confusion_matrix.png
-│   │   └── classification_report.txt
-│   ├── rnn/                         ← [TO-DO] Anggota RNN mengisi ini
-│   ├── transformer/                 ← [TO-DO] Anggota Transformer mengisi ini
-│   ├── ae/                          ← [TO-DO] Anggota AE mengisi ini
-│   ├── random_forest/               ← Hasil baseline Random Forest
-│   ├── perbandingan_model.md
-│   ├── perbandingan_model.csv
-│   └── perbandingan_model.png
+│   ├── 122450100/                         # Output resmi NIM 122450100 (Tiket #22)
+│   │   ├── metrics.json                   # Keluaran resmi src.common.evaluate (seed 3 --final + data_hash)
+│   │   ├── multi_seed_summary.json        # Metrik per seed (1, 2, 3) & mean ± std (F1, Acc, RULA=null)
+│   │   ├── ablation_cnn.csv               # Tabel hasil 8 varian ablasi (F1-Macro, Acc, MAE RULA)
+│   │   ├── ablation_cnn.json              # Detail JSON hasil studi ablasi lengkap dengan data_hash
+│   │   ├── ablation_comparison.png        # Grafik perbandingan Val & Test F1-Macro antar varian ablasi
+│   │   ├── confusion_matrix.png           # Confusion matrix akhir pada Test set (absolut & ternormalisasi)
+│   │   ├── training_curves.png            # Kurva loss, Val F1-Macro, dan Val Accuracy per epoch
+│   │   ├── classification_report.txt      # Laporan presisi, recall, dan F1 per kelas
+│   │   ├── training_history.json          # Riwayat pelatihan per epoch
+│   │   ├── tambahan.json                  # Metadata hiperparameter, arsitektur, dan ringkasan multi-seed
+│   │   ├── pred_val.npy                   # Prediksi validasi (16 kondisi)
+│   │   └── pred_test.npy                  # Prediksi uji (16 kondisi, mode --final)
+│   ├── cnn/                               # Ringkasan jalur CNN tersinkronisasi (untuk 06_compare_models.py)
+│   ├── baseline/                          # Hasil baseline starter (src.common.baseline)
+│   ├── random_forest/                     # Hasil baseline non-DL (src/04_baseline_rf.py)
+│   ├── perbandingan_model.csv / .md / .png
+│   └── ae/, rnn/, transformer/            # Folder jalur anggota tim lainnya
 │
-└── sprint-1/                        ← Kode starter dari dosen (JANGAN DIUBAH)
-    ├── src/
-    │   ├── common/                  ← Starter: split beku, evaluator, manifest
-    │   └── protokol/                ← Starter: loader data piksel Sprint 1
-    └── results/
-        ├── contoh-cnn/              ← Contoh output CNN dari Sprint 1
-        └── non-dl/                  ← Contoh output non-DL dari Sprint 1
+├── reports/
+│   ├── hasil_komparasi.md                 # Tabel komparasi otomatis dari run_all.py
+│   └── tim.md                             # Kerangka laporan tim
+│
+├── notebooks/
+│   └── 01_Eksplorasi_Data.ipynb
+│
+└── sprint/
+    └── README.md
 ```
 
 ---
 
-## 4. Pipeline End-to-End
+## 3. Protokol Pemrosesan Data (Tiket #27)
 
-```mermaid
-flowchart TD
-    A["📷 dataset_gambar/kamera/\n8943 frame JPEG 640×480"] --> B
-    B["01_extract_pose.py\nMediaPipe Pose\n33 landmark × 4 nilai\n{x, y, z, visibility}"] --> C
-    C["pose.npz\nkeypoints [8943, 33, 4]\nt_host timestamps"] --> D
-    D["02_prepare_dataset.py\n1. Match frame ke 80 kondisi\n2. Buang 10 frame pertama per kondisi\n3. Resample ke 70 frame\n4. Hitung fitur statistik"] --> E
-    E["dataset_kondisi.npz\nX_pose [80, 70, 132]\nX_fitur [80, 354]\ny_postur [80]"] --> F
-    F["dataset_loader.py\nSplit per partisipan\nTrain P04-07 / Val P02-03 / Test P01,P08\nNormalisasi Z-score dari Train"] --> G
-    G --> H["03_train_cnn.py\n1D-CNN\nInput: B, 132, 70"]
-    G --> I["template_rnn.py\nLSTM Bidirectional\nInput: B, 70, 132"]
-    G --> J["template_transformer.py\nTransformerEncoder\nInput: B, 70, 132"]
-    G --> K["template_ae.py\n1D Conv AE\nInput: B, 132, 70"]
-    G --> L["04_baseline_rf.py\nRandom Forest\nInput: X_fitur B, 354"]
-    H --> M["05_evaluate_cnn.py\nConfusion Matrix\nTraining Curves\nClassification Report"]
-    H --> N["06_compare_models.py\nTabel Perbandingan\nperbandingan_model.md"]
-    I --> N
-    J --> N
-    K --> N
-    L --> N
-```
+Detail resmi tersedia di [`src/protokol/PROTOKOL.md`](src/protokol/PROTOKOL.md) dan diimplementasikan seragam di [`src/protokol/data.py`](src/protokol/data.py):
 
-### Tahap 1: Ekstraksi Pose (01_extract_pose.py)
+1. **Akuisisi Video & Kamera:**
+   - Resolusi kamera `640×480` piksel dengan interval pengambilan `0.1 detik` (`10 fps`), durasi `8 detik` per kondisi (`~80 frame` teoritis). Total terekam `8.943` frame pada `8` partisipan (`P01–P08`).
+2. **Ekstraksi 33 Landmark MediaPipe Pose (`src/01_extract_pose.py`):**
+   - Setiap frame diekstrak menjadi `33` titik *keypoint* tubuh × `4` nilai `(x, y, z, visibility)` = **`132` fitur** per frame (`data/processed/pose.npz`: `[8943, 33, 4]` float32).
+   - Frame yang gagal terdeteksi diisi `0.0` dengan flag `deteksi_ok = False` (bebas `NaN`/`Inf`), lalu di-*forward-fill* saat pemotongan jendela.
+3. **Aturan Pemotongan Jendela `k+2` & Pembuangan 1 Detik Awal (`src/02_prepare_dataset.py` & `src/protokol/data.py`):**
+   - Berdasarkan temuan sinkronisasi isyarat rekaman, postur target untuk label kondisi `k` muncul pada rentang waktu kondisi **`k+2`** (`GESER_KONDISI = 2`) di dalam partisipan dan blok yang sama. Dua kondisi akhir tiap partisipan tidak memiliki pasangan `k+2`, sehingga dari `80` kondisi awal diperoleh **`64` kondisi valid** (`8` kondisi × `8` partisipan).
+   - Dari tiap jendela kondisi `k+2` (`~80` frame), **`10` frame pertama (`1` detik awal)** dibuang untuk mengeliminasi fase transisi antar-postur, lalu panjang urutan distandardisasi menjadi tepat **`70` frame valid** per kondisi (`X_pose` shape: `[64, 70, 132]`).
+4. **Pembagian Split Tanpa Kebocoran (*Subject-Independent Split*, `SEED_SPLIT = 2026`):**
+   - Seluruh kondisi milik satu partisipan berada tepat pada satu partisi agar model diuji pada individu yang belum pernah dilihat saat pelatihan:
 
-**MediaPipe Pose** mengekstrak 33 landmark tubuh dari setiap frame:
+| Partisi | Partisipan | Jumlah Kondisi | Proporsi |
+|---|---|---:|---:|
+| **Train** | `P04, P05, P06, P07` | `32` | `50%` |
+| **Validasi** | `P02, P03` | `16` | `25%` |
+| **Uji (Test)** | `P01, P08` | `16` | `25%` |
 
-```
-Landmark per frame: 33 titik × 4 nilai = 132 nilai
-  - x, y     : posisi ternormalisasi [0, 1] relatif lebar/tinggi gambar
-  - z        : kedalaman relatif (estimasi)
-  - visibility: kepercayaan deteksi [0, 1]
-```
-
-Frame yang gagal terdeteksi (pose tidak terlihat): keypoints diisi `0.0`, flag `deteksi_ok=False`. Strategi ini memastikan **tidak ada NaN** di array output.
-
-### Tahap 2: Segmentasi, Penyelarasan `k+2`, & Rekayasa Fitur (02_prepare_dataset.py)
-
-Sesuai temuan pada `sprint-1/src/protokol/PROTOKOL.md`, partisipan berganti postur **setelah** melihat isyarat kartu web yang menyorot kondisi yang sudah selesai, sehingga postur untuk label kondisi `k` baru terlihat pada jendela rekaman kondisi **`k+2`** (~17–25 detik setelah kondisi `k` dimulai, di dalam blok partisipan yang sama).
-
-- **Penyelarasan `k → k+2`:** Label kondisi `k` dipasangkan dengan rentang waktu `[t_mulai_host, t_selesai_host]` milik kondisi `k+2` pada partisipan dan blok yang sama. Dua kondisi terakhir setiap partisipan tidak memiliki pasangan `k+2` dalam bloknya sehingga dibuang (16 dari 80 kondisi dibuang → **64 kondisi valid**).
-- **Pembuangan 1 detik pertama:** Dari rekaman kondisi `k+2` (~80 frame @ 10 FPS), **10 frame pertama (1 detik)** dibuang sebagai fase transisi, lalu di-resample/padding tepat menjadi **70 frame valid** per kondisi (`X_pose` shape: `[64, 70, 132]`).
-
-```
-Label kondisi k ──(geser k+2 dalam blok)──► Rekaman kondisi k+2: t_mulai → t_selesai (8 detik, ~80 frame)
-                                            ├── Buang 10 frame pertama (1 detik transisi)
-                                            └── Ambil 70 frame valid   (7 detik postur stabil)
-```
-
-**Fitur statistik untuk baseline RF:**
-
-| Grup Fitur | Detail | Jumlah |
-|-----------|--------|--------|
-| Sudut sendi | 6 sendi × {mean, std, min, max} | 24 |
-| Kecepatan pose | 33 landmark × {mean, std, max} | 99 |
-| Statistik posisi | 33 landmark × {x,y} × {mean, std} | 132 |
-| **Total** | | **255+ fitur** |
-
-**Sudut sendi yang dihitung:**
-- Siku kiri/kanan (shoulder→elbow→wrist)
-- Bahu kiri/kanan (hip→shoulder→elbow)
-- Pinggul kiri/kanan (shoulder→hip→knee)
-
-### Tahap 3: Pembagian Data (dataset_loader.py)
-
-```python
-# Format input untuk masing-masing model:
-# 1D-CNN     : (Batch, 132, 70)  → Channels, Time
-# RNN / TRF  : (Batch, 70, 132)  → Time, Features
-# RF (sklearn): (N, 354)          → Flattened features
-```
+5. **Aturan Normalisasi & Kontrak Impor Seragam:**
+   - `src.protokol.data.muat()` mengembalikan `(X_tr, y_tr, X_va, y_va, X_te, y_te)` mentah (`[N, 70, 132]`) untuk kontrak penilai `src.common.evaluate` dan `src.common.baseline`.
+   - `get_numpy_splits()` dan `get_dataloaders()` mem-fit parameter normalisasi (`mean`, `std`) **hanya dari data Train** (`skema_norm="per_kanal"` untuk sekuens pose), lalu menerapkannya ke Validasi dan Uji.
+   - Modul `src.protokol.data` mendukung format `(B, C, T)` untuk **CNN / AE** (`format_cnn=True`), `(B, T, C)` untuk **RNN / Transformer / TL** (`format_cnn=False`), serta fitur tabular `255` dimensi (`mode="fitur"`) untuk **Random Forest / baseline non-DL**.
+6. **Verifikasi Integritas `data_hash`:**
+   - `data/MANIFEST.json` mendaftarkan berkas terproses (`data/processed/dataset_kondisi.npz`, `data/processed/label_bersih.csv`, `data/processed/pose.npz`).
+   - Nilai `data_hash` dihitung deterministik via `src.common.manifest.data_hash(f"split:{split.SEED_SPLIT}".encode())` menghasilkan **`6a054983ab2322fbc9e6305fa9e863d8`**.
+   - Catatan RULA: berkas `rula.csv` belum tersedia saat ekstraksi sehingga `ada_rula() == False` dan metrik `MAE RULA` tercatat sebagai `null` hingga data penilai RULA ditambahkan.
 
 ---
 
-## 5. Cara Menjalankan (Step-by-Step)
+## 4. Metodologi Penyempurnaan & Studi Ablasi 1D-CNN (Tiket #22)
 
-### Prasyarat
+### A. Penyempurnaan Arsitektur & Representasi Fitur
+Pada Sprint 1, `CNN1D` mentah (`480.389` parameter, normalisasi `per_fitur` atas `9.240` dimensi sekaligus) mengalami *overfitting* terhadap posisi absolut partisipan di kamera (`Val F1 = 0.5676`, `Test F1 = 0.2467`). Pada Sprint 2 ([`src/_03_cnn_model.py`](src/_03_cnn_model.py)), dilakukan penyempurnaan menjadi **`ResSE-1DCNN`**:
+- **Representasi `pose_relatif` (`231` kanal):** koordinat `(x, y, z)` dipusatkan ke titik tengah pinggul (landmark 23 & 24) dan diskalakan oleh panjang torso (jarak tengah bahu 11–12 ke tengah pinggul), lalu digabung dengan kecepatan antar-frame ($\Delta$ posisi relatif) dan nilai `visibility` (`33 × 7 = 231` kanal).
+- **Normalisasi `per_kanal` (*Train-only*):** menghitung statistik `mean` dan `std` per kanal across `(batch, time)` hanya pada partisi Train.
+- **Arsitektur Kompak `ResSE-1DCNN` (`215.573` parameter):** 3 blok konvolusi (`64 → 128 → 128`, kernel `(5, 5, 3)`) yang masing-masing dilengkapi **BatchNorm1d**, **Residual Skip Connection**, **Squeeze-and-Excitation (`SEBlock1D`)**, **MaxPool1d**, **Dropout**, diikuti `AdaptiveAvgPool1d(1)` dan kepala klasifikasi (`Linear 128→64→5`), dioptimasi dengan **AdamW** (`lr=1e-3`) + **CosineAnnealingLR** (`50` epoch).
+
+### B. Hasil Studi Ablasi (8 Varian × 3 Seed, Perangkat `cuda`)
+
+| Varian | Grup | #Params | Val F1-Macro | Test F1-Macro | MAE RULA |
+|---|---|---:|:---:|:---:|:---:|
+| `baseline_s1` | Baseline Sprint 1 (`128-256-256`, `per_fitur`, `drop=0.2`) | 480,389 | `0.7344 ± 0.0476` | `0.7875 ± 0.0279` | `null` |
+| `ablasi1a_compact_k3` | Ablasi 1: Arsitektur & Kernel (`64-128-128`, `k=3-3-3`, `per_kanal`) | 108,613 | `0.6752 ± 0.0890` | `0.7777 ± 0.1085` | `null` |
+| `ablasi1b_compact_k5` | Ablasi 1: Arsitektur & Kernel (`64-128-128`, `k=5-5-3`, `per_kanal`) | 141,893 | `0.7512 ± 0.0285` | `0.7975 ± 0.0154` | `null` |
+| `ablasi1c_res_se` | Ablasi 1: + Residual & `SE1D` (pose mentah) | 177,557 | `0.6506 ± 0.1442` | `0.7072 ± 0.1332` | `null` |
+| **`ablasi1d_res_se_relpose`** | **Ablasi 1: `ResSE-1DCNN` + `pose_relatif`** *(Terpilih)* | **215,573** | **`0.8317 ± 0.0301`** | **`0.8285 ± 0.0877`** | **`null`** |
+| `ablasi2a_reg_nocw` | Ablasi 2: + `drop=0.3`, `wd=1e-2`, `label_smoothing=0.05` | 215,573 | `0.8206 ± 0.0158` | `0.7711 ± 0.0442` | `null` |
+| `ablasi2b_reg_cw` | Ablasi 2: `ablasi2a` + `class_weights` | 215,573 | `0.8175 ± 0.0188` | `0.7563 ± 0.0487` | `null` |
+| `ablasi2c_reg_cw_aug` | Ablasi 2: `ablasi2b` + augmentasi temporal (*Train-only*) | 215,573 | `0.8108 ± 0.0228` | `0.8183 ± 0.0236` | `null` |
+
+> Pemilihan konfigurasi terbaik dilakukan murni berdasarkan `Val F1-Macro` tertinggi (`ablasi1d_res_se_relpose`), tanpa menyentuh partisi Test selama proses seleksi.
+
+### C. Evaluasi 3 Seed Konfigurasi Akhir (`ablasi1d_res_se_relpose`)
+
+Sumber resmi: [`results/122450100/multi_seed_summary.json`](results/122450100/multi_seed_summary.json) dan [`results/122450100/metrics.json`](results/122450100/metrics.json) (`data_hash = 6a054983ab2322fbc9e6305fa9e863d8`):
+
+| Seed | Val Accuracy | Val F1-Macro | Test Accuracy | Test F1-Macro | MAE RULA |
+|---:|---:|---:|---:|---:|---:|
+| `1` | `0.8750` | `0.8743` | `0.9375` | `0.9378` | `null` |
+| `2` | `0.8125` | `0.8114` | `0.6875` | `0.7231` | `null` |
+| `3` | `0.8125` | `0.8095` | `0.8125` | `0.8248` | `null` |
+| **Mean ± Std** | **`0.8333 ± 0.0295`** | **`0.8317 ± 0.0301`** | **`0.8125 ± 0.1021`** | **`0.8285 ± 0.0877`** | **`null`** |
+
+Perbandingan terhadap pembanding non-DL & baseline starter (`results/perbandingan_model.md` & `results/baseline/metrics.json`):
+- **ResSE-1DCNN (Sprint 2, Seed 3):** Val F1 = `0.8095` | Test F1 = `0.8248` (3-seed mean: Val `0.8317 ± 0.0301`, Test `0.8285 ± 0.0877`)
+- **Random Forest (`src/04_baseline_rf.py`, Seed 1):** Val F1 = `0.6133` | Test F1 = `0.6788`
+- **Baseline Logistik Starter (`src.common.baseline`, Seed 1):** Val F1 = `0.0632`
+
+---
+
+## 5. Panduan Reproduksi Satu Perintah (*One-Command Reproduction*)
+
+### Prasyarat & Instalasi Dependensi
+Pastikan menggunakan **Python 3.10** (diuji pada Python `3.10.9` dengan PyTorch `2.7.1+cu118`):
 
 ```bash
-# 1. Clone repo
-git clone <URL_REPO>
-cd t05-postur-duduk-s1
-
-# 2. Install dependensi
-pip install -r requirements.txt
-
-# 3. Pastikan data mentah sudah ada:
-#    dataset_gambar/kamera/ (8943 frame JPEG)
-#    data_label/sesi-20261117-143626/label.csv
+py -3.10 -m pip install -r requirements.txt
 ```
 
-### Urutan Eksekusi
+### Urutan Eksekusi Lengkap
 
 ```bash
-# Tahap 1: Ekstraksi 33 keypoint MediaPipe dari semua frame
-python src/01_extract_pose.py
-# Output: data/processed/pose.npz (~8943 frame, 33 landmarks)
-# Estimasi waktu: 10–30 menit tergantung CPU
+# 1. Verifikasi protokol data, split anti-kebocoran, dan data_hash MANIFEST.json
+py -3.10 -m src.protokol.data
 
-# Tahap 2: Segmentasi kondisi + rekayasa fitur
-python src/02_prepare_dataset.py
-# Output: data/processed/dataset_kondisi.npz, label_bersih.csv
-# Waktu: < 1 menit
+# 2. Jalankan studi ablasi (>= 2) dan evaluasi 3 seed konfigurasi akhir 1D-CNN
+py -3.10 src/07_cnn_sprint2_ablation.py
 
-# Verifikasi split (opsional tapi direkomendasikan)
-python src/dataset_loader.py
+# 3. Reproduksi resmi satu perintah (baseline + models/122450100/run.py untuk seed 1, 2, 3 --final)
+py -3.10 run_all.py --seeds 1 2 3 --final
 
-# Tahap 3: Latih 1D-CNN (jalur saya)
-python src/03_train_cnn.py --epoch 50 --seed 1
-# Output: results/cnn/ (metrics.json, best_cnn.pt, training_history.json)
-# Waktu: 5–20 menit CPU
-
-# Tahap 3b: Baseline Random Forest
-python src/04_baseline_rf.py --seed 1
-# Output: results/random_forest/ (metrics.json, tambahan.json)
-# Waktu: < 1 menit
-
-# Tahap 4: Evaluasi + visualisasi CNN
-python src/05_evaluate_cnn.py
-# Output: results/cnn/ (confusion_matrix.png, training_curves.png, classification_report.txt)
-
-# Tahap 5: Perbandingan semua model (setelah semua anggota selesai)
-python src/06_compare_models.py
-# Output: results/perbandingan_model.md / .csv / .png
+# 4. (Opsional) Evaluasi ulang & perbarui tabel perbandingan lintas jalur model
+py -3.10 src/05_evaluate_cnn.py
+py -3.10 src/06_compare_models.py
 ```
 
----
-
-## 6. Panduan Kolaborasi Git untuk Anggota Tim
-
-### Setup Awal
-
-```bash
-# Clone repo (pertama kali)
-git clone <URL_REPO>
-cd t05-postur-duduk-s1
-pip install -r requirements.txt
-
-# Download data mentah (dari link yang dibagikan Penjaga Data)
-# Letakkan di: dataset_gambar/kamera/ dan data_label/sesi-20261117-143626/
-```
-
-### Workflow per Anggota Tim
-
-```bash
-# Buat branch sendiri SEBELUM mulai coding
-git checkout -b jalur-rnn      # atau jalur-transformer / jalur-ae
-
-# Pastikan data processed sudah ada (dari anggota yang sudah extract)
-# Jika belum ada: jalankan 01 dan 02 dulu, atau minta file dari rekan
-
-# Jalankan model Anda (GUNAKAN template sebagai titik awal)
-cp src/template_rnn.py src/train_rnn.py     # untuk RNN
-# Edit src/train_rnn.py → implementasikan training loop lengkap
-python src/train_rnn.py --seed 1
-
-# Commit hasil
-git add results/rnn/metrics.json results/rnn/tambahan.json
-git add src/train_rnn.py
-git commit -m "feat(rnn): tambah model LSTM bidirectional, val_f1=0.XX"
-git push origin jalur-rnn
-
-# Buat Pull Request ke main
-```
-
-### Cara Memuat Data (WAJIB diikuti semua jalur)
-
-```python
-from src.dataset_loader import get_dataloaders, get_numpy_splits
-
-# --- Untuk model PyTorch (CNN, AE) ---
-# format_cnn=True → tensor (B, 132, 70) = (Batch, Channels, Time)
-dl_train, dl_val, dl_test, info = get_dataloaders(
-    batch_size=32,
-    format_cnn=True,   # True untuk CNN/AE, False untuk RNN/Transformer
-)
-print(f"Train: {info.n_train} | Val: {info.n_val} | Test: {info.n_test}")
-
-# --- Untuk model RNN / Transformer ---
-# format_cnn=False → tensor (B, 70, 132) = (Batch, Time, Features)
-dl_train, dl_val, dl_test, info = get_dataloaders(
-    batch_size=32,
-    format_cnn=False,  # ← UBAH INI untuk RNN/Transformer
-)
-
-# --- Untuk sklearn (Random Forest, SVM, dll.) ---
-X_train, y_train, X_val, y_val, X_test, y_test = get_numpy_splits(
-    mode="fitur",     # "fitur" untuk sklearn, "pose" untuk PyTorch
-)
-print(f"X_train shape: {X_train.shape}")  # (40, 354)
-```
-
-> ⚠️ **PENTING:** Gunakan selalu `get_dataloaders()` atau `get_numpy_splits()` dari `dataset_loader.py`. Jangan buat split manual sendiri — ini menjamin semua jalur menggunakan test set yang identik.
-
----
-
-## 7. Format Output Wajib untuk Semua Jalur
-
-Setiap anggota tim **WAJIB** menyimpan hasil dalam format berikut agar `06_compare_models.py` dapat menggabungkannya:
-
-### `results/<jalur>/metrics.json`
-
-```json
-{
-  "metrik": {
-    "val_acc": 0.750000,
-    "val_macro_f1": 0.772040,
-    "test_acc": 0.700000,
-    "test_macro_f1": 0.750000
-  },
-  "seed": 1,
-  "perangkat": "cpu laptop",
-  "model": "rnn-lstm",
-  "n_val": 20,
-  "n_test": 20,
-  "durasi_detik": 120.5
-}
-```
-
-### `results/<jalur>/tambahan.json`
-
-```json
-{
-  "jalur": "rnn",
-  "seed": 1,
-  "hiper": {
-    "epoch": 50,
-    "lr": 0.001,
-    "batch": 32,
-    "hidden": 128
-  },
-  "parameter": 350000,
-  "epoch_terbaik": 25,
-  "val_f1_makro": 0.772,
-  "val_f1_rinci": {
-    "tegak": 0.70,
-    "membungkuk": 0.85,
-    "bersandar": 0.75,
-    "condong ke kiri": 0.80,
-    "condong ke kanan": 0.78
-  },
-  "test_f1_makro": 0.75,
-  "test_f1_rinci": { "...": "..." },
-  "riwayat": [
-    {"epoch": 1, "loss": 1.35, "val_f1": 0.20, "val_acc": 0.25},
-    "..."
-  ]
-}
-```
-
----
-
-## 8. Arsitektur 1D-CNN (Jalur CNN)
-
-```
-Input: (Batch, 132, 70)
-  │                        ← 132 channels = 33 landmark × 4 nilai
-  │                           70 time steps = 70 frame valid per kondisi
-  ▼
-Block 1: Conv1d(132→128, k=5) → BN → ReLU → MaxPool(2) → Dropout(0.3)
-  Output: (B, 128, 35)
-  ▼
-Block 2: Conv1d(128→256, k=5) → BN → ReLU → MaxPool(2) → Dropout(0.3)
-  Output: (B, 256, 17)
-  ▼
-Block 3: Conv1d(256→256, k=3) → BN → ReLU → Dropout(0.3)
-  Output: (B, 256, 17)
-  ▼
-AdaptiveAvgPool1d(1) → squeeze
-  Output: (B, 256)
-  ▼
-┌─────────────────────┐    ┌──────────────────────┐
-│ Kepala Klasifikasi  │    │ Kepala Regresi RULA   │
-│ Linear(256→128)     │    │ (opsional, jika       │
-│ ReLU                │    │  rula.csv tersedia)   │
-│ Dropout(0.3)        │    │ Linear(256→64)        │
-│ Linear(128→5)       │    │ ReLU                  │
-│                     │    │ Linear(64→1)           │
-└──────────┬──────────┘    └──────────┬────────────┘
-           │                           │
-      Logits (B,5)             Skor RULA (B,1)
-      5 kelas postur           MAE loss
-```
-
-**Hyperparameter default:**
-- Learning rate: 1e-3 (AdamW + Cosine Annealing)
-- Batch size: 32
-- Max epochs: 50 + early stopping (patience=15)
-- Weight decay: 1e-4
-- Dropout: 0.3
-- Class weights: inversely proportional to class frequency
-
----
-
-## 9. Interpretasi Metrik
-
-### F1-Score Macro
-
-$$F1_{macro} = \frac{1}{5} \sum_{c=1}^{5} \frac{2 \cdot TP_c}{2 \cdot TP_c + FP_c + FN_c}$$
-
-- Merata F1 dari **5 kelas secara setara**, tidak terpengaruh dominasi kelas besar
-- **Target**: F1-Macro ≥ 0.80 pada test set
-- Interpretasi: 0.0 = random, 1.0 = sempurna
-
-### MAE Skor RULA (jika rula.csv tersedia)
-
-$$MAE = \frac{1}{N} \sum_{i=1}^{N} |y_i - \hat{y}_i|$$
-
-- Skor RULA berkisar 1–7 (skor ergonomi risiko cedera)
-- MAE < 1.0 dianggap baik untuk prediksi skor ergonomi
-
-### Confusion Matrix
-
-Baris = **kelas aktual**, Kolom = **prediksi model**:
-- Diagonal = prediksi benar
-- Off-diagonal = kesalahan klasifikasi
-- Pola kesalahan umum: `condong ke kiri` ↔ `condong ke kanan` jika pencahayaan tidak simetris
-
----
-
-## 10. Catatan Teknis Penting
-
-### Tentang Waktu di Dataset
-
-Semua timestamp (`t_host`) menggunakan **jam komputer meja** (epoch seconds). File `rekam-web.json` mencatat selisih jam laptop–server (±32ms) yang sudah dikoreksi. Karena itu `kamera_index.csv` dan `label.csv` dapat langsung dicocokkan tanpa koreksi tambahan.
-
-### Tentang MediaPipe Pose
-
-- Digunakan dalam mode **`static_image_mode=True`** (bukan video) karena frame diproses satu per satu sesuai indeks
-- `model_complexity=1` (default): keseimbangan akurasi vs kecepatan
-- Landmark 0–10: wajah | 11–22: tubuh atas | 23–32: tubuh bawah
-- Landmark paling relevan untuk postur: 11, 12 (bahu), 23, 24 (pinggul), 13, 14 (siku)
-
-### Tentang Frame Gagal Deteksi
-
-Jika MediaPipe tidak mendeteksi pose (frame buram, orang keluar frame, dll.):
-1. Keypoints diisi `0.0` (tidak dihapus)
-2. Flag `deteksi_ok=False`
-3. Saat segmentasi kondisi: frame gagal di-forward-fill dari frame sebelumnya
-
-### Tantangan Dataset ini
-
-- **Sedikit data**: hanya 80 kondisi → regularisasi dan augmentasi penting
-- **Subject-independent split yang ketat**: model HARUS general ke orang baru
-- **Ketidakseimbangan minor**: distribusi kelas tidak sempurna merata
-- **Variasi intra-partisipan**: 1 partisipan = 2 ulangan per postur → mirip satu sama lain
-
-### Kondisi dengan Frame di Bawah Target (Diketahui dari Audit)
-
-9 dari 80 kondisi memiliki kurang dari 70 frame yang terdeteksi di `kamera_index.csv`. Ini terjadi karena kondisi ini adalah kondisi **pertama tiap blok partisipan** — kamera belum sepenuhnya berjalan saat blok dimulai. `02_prepare_dataset.py` menangani ini dengan **padding frame terakhir** hingga 70 frame.
-
-| No | Partisipan | Postur | Frame Tersedia | Strategi |
-|----|-----------|--------|---------------|----------|
-| 1  | P01 | membungkuk | 57 | Pad +13 frame |
-| 11 | P02 | bersandar  | 44 | Pad +26 frame |
-| 21 | P03 | membungkuk | 25 | Pad +45 frame |
-| 31 | P06 | bersandar  | 54 | Pad +16 frame |
-| 46 | P05 | bersandar  | 13 | Pad +57 frame ⚠ |
-
-> ⚠ Kondisi no.46 (P05/bersandar, hanya 13 frame) perlu diperhatikan — labelnya mungkin kurang reliable. Pertimbangkan untuk menandainya dalam evaluasi.
-
----
-
-*Dibuat otomatis oleh pipeline Tim 05 | Update terakhir: November 2026*
+*(Jika skrip dijalankan dari awal dari gambar kamera mentah `dataset_gambar/`, jalankan terlebih dahulu `py -3.10 src/01_extract_pose.py` lalu `py -3.10 src/02_prepare_dataset.py` sebelum langkah 1 di atas.)*

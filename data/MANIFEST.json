@@ -1,5 +1,9 @@
 {
-  "sumber": "Rekaman tim sendiri, meja uji, kamera 0.1 s (kartu kasus: https://github.com/sains-data/capstone-dl-2026-starter)",
-  "berkas": ["data/pose.npz", "data/label.csv"],
-  "catatan": "Diisi Sprint 0. pose.npz: satu kunci per kondisi '<partisipan>__<postur>__<ulangan>' (contoh P01__tegak__1), array [80, J, 3] float32 (10 fps x 8 s). label.csv: kolom kondisi, partisipan, postur, ulangan, y_postur, rula_1, rula_2. Format lengkap: docstring src/protokol/data.py. Rekaman: Jum 6 Nov 15.00-16.00, operator A, P01-P08, 5 postur x 2 ulangan. Berkas data tidak di-commit; verifikasi data_hash setelah unduh dari Drive tim."
+  "sumber": "Rekaman tim 05 di meja uji (sesi-20261117-143626, kamera 640x480 @ 0.1 s / 10 fps; kartu kasus: https://github.com/sains-data/capstone-dl-2026-starter)",
+  "berkas": [
+    "data/processed/dataset_kondisi.npz",
+    "data/processed/label_bersih.csv",
+    "data/processed/pose.npz"
+  ],
+  "catatan": "Diperbarui Sprint 2 (Tiket #27, koreksi protokol Sprint 1). data/processed/pose.npz berisi ekstraksi 33 landmark MediaPipe Pose [8943, 33, 4] float32. data/processed/dataset_kondisi.npz berisi 64 kondisi valid hasil penyelarasan k+2 (GESER_KONDISI=2) dan pembuangan 10 frame pertama (1 detik transisi) -> X_pose [64, 70, 132], X_fitur [64, 255], y_postur [64]. Split subject-independent tanpa kebocoran: Train=P04-P07 (32), Val=P02-P03 (16), Test=P01,P08 (16). Format lengkap: src/protokol/PROTOKOL.md & src/protokol/data.py."
 }
